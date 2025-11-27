@@ -1,0 +1,118 @@
+## Helm chart values for reports-ms in the qa environment
+###############################################
+# reports Microservice Helm Chart - qa Environment Values  ##
+helmChart:
+  path: backend/reports-ms/
+  url: https://github.com/DATA-NRKTX/tpo-ui-helmchart/
+  revision: main
+
+name: qa-reports-ms
+environment: qa
+
+service:
+  name: qa-reports-svc
+  type: ClusterIP
+  port: 8000   #checj with team 
+
+deployment:
+  name: qa-reports-deployment
+  label: qa-reports
+
+
+externalSecret:
+  enabled: true
+  name: be-app-secrets
+  refreshInterval: 1h
+  secrets:
+    # Database details for qa env
+    - secretKey: DB_NAME
+      remoteRef: PG-DATABASE-qa
+    - secretKey: DB_HOST
+      remoteRef: PG-HOST-qa
+    - secretKey: DB_USER
+      remoteRef: PG-USER-qa
+    - secretKey: DB_PORT
+      remoteRef: PG-PORT-qa
+    - secretKey: AZURE_CLIENT_ID
+      remoteRef: AZURE-CLIENT-ID-qa
+    - secretKey: AZURE_CLIENT_SECRET
+      remoteRef: AZURE-CLIENT-SECRET-qa
+    - secretKey: PORT
+      remoteRef: PORT-qa
+    - secretKey: AZURE_TENANT_ID
+      remoteRef: AZURE-TENANT-ID
+    - secretKey: DB_SCHEMA
+      remoteRef: DB-SCHEMA-qa   
+
+    
+    
+    # Storage account details
+    - secretKey: DEFAULT_ENDPOINT_PROTOCOL
+      remoteRef: DEFAULT-ENDPOINT-PROTOCOL
+    - secretKey: ACCOUNT_NAME
+      remoteRef: STORAGE-ACCOUNT-NAME
+    - secretKey: ACCOUNT_KEY
+      remoteRef: STORAGE-ACCOUNT-KEY
+    - secretKey: ENDPOINT_SUFFIX
+      remoteRef: STORAGE-ENDPOINT-SUFFIX
+    - secretKey: CONTAINER_NAME
+      remoteRef: STORAGE-CONTAINER-NAME
+
+    # Misc
+    - secretKey: HOST_URL
+      remoteRef: HOST-URL
+
+secrets:
+  useKeyVault: true
+  k8sSecretName: reports-ms-kv-secret
+  keyVault:
+    vaultName: "<AZURE_KEYVAULT_NAME>"
+    tenantId: "<TENANT_ID>"
+    objects:
+      - objectName: reports-db-credentials
+        objectType: secret
+        objectAlias: db-creds
+
+replicaCount: 1   # chech with team    
+app:
+  image: myregistry.azurecr.io/reports-ms
+  secretMountPath: /mnt/secrets  # where all secrets will appear as files
+
+imagePullSecrets:
+  name: regcred
+  dockerconfigjson: <BASE64_ENCODED_DOCKERCONFIGJSON>  
+
+resources:
+  enabled: true
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 250m
+    memory: 256Mi
+
+probes:
+  livenessPath: /healthz
+  readinessPath: /ready
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 2
+
+autoscaling:
+  enabled: true
+  namee:  qa-reports-hpa
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 80
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80

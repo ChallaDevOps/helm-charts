@@ -1,0 +1,8 @@
+## ADI
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "scenario-manager-ms.fullname" . }}-config
+data:
+  LOG_LEVEL: {{ .Values.env.LOG_LEVEL | default "INFO" }}
+  # Add other env variables with default values

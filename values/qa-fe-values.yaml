@@ -1,0 +1,158 @@
+########################################
+# Frontend Helm Chart - QA Environment Values  ##
+#################################################
+
+helmChart:
+  path: frontend/
+  url: https://github.com/DATA-NRKTX/tpo-ui-helmchart/
+  revision: main
+
+
+
+name: qa-frontend
+env : qa
+
+service:
+  name: qa-frontend-svc
+  type: ClusterIP
+  port: 3000     #   CHECK WITH TEAM ON PORT
+
+deployment:
+  name: qa-frontend-deployment
+  label: qa-frontend
+
+autoscaling:
+  enabled: true
+  name: qa-frontend-hpa
+  minReplicas: 1
+  maxReplicas: 5
+  metrics :
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+
+resources:
+  enabled: true
+  limits:
+    cpu: 500m ##CHECK WITH TEAM
+    memory: 512Mi
+  requests:
+    cpu: 250m  # 0.25 CPU cores
+    memory: 256Mi   ### CHECK WITH TEAM
+
+
+ingress:
+  enabled: true
+  className: "nginx"
+  name: qa-frontend-ingress
+  annotations:
+    #nginx.ingress.kubernetes.io/rewrite-target: /$1
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/use-regex: "true"
+  host: qa-frontend.example.com   # qa environment frontend dns name
+  paths:
+    - path: "/"
+      pathType: Prefix
+      serviceName: qa-frontend-svc
+      servicePort: 3000      ## same ;ort what we give in service
+    - path: "/api"
+      pathType: Prefix
+      serviceName: qa-backend-svc
+      servicePort:  8000 
+  tls:
+    enabled: true
+    secretName: qa-frontend-tls
+    secretName: ingress-tls-secret
+externalSecret:
+  enabled: true
+  name: qa-frontend-external-secret   # name of the external secret created via external-secrets operator  
+  refreshInterval: 1h
+  secrets:
+    # server details for frontend dev env
+    - secretKey: VITE_REACT_APP_BACKEND
+      remoteRef: VITE-REACT-APP-BACKEND-QA
+    - secretKey: VITE_MSAL_CLIENT_ID
+      remoteRef: VITE-MSAL-CLIENT-ID-QA
+    - secretKey: VITE_MSAL_AUTHORITY
+      remoteRef: VITE-MSAL-AUTHORITY-QA
+    - secretKey: VITE_MSAL_REDIRECT_URI
+      remoteRef: VITE-MSAL-REDIRECT-URI-QA
+      
+
+replicaCount: 1
+app:
+  image:
+    repository: myregistry.azurecr.io/frontend
+    secretMountPath: /mnt/secrets  # where all secrets will appear as file
+
+tlsSecret:
+  enabled: true
+  name: ingress-tls-secret
+  refreshInterval: 1h
+  certKey: tls-cert-qa1   # Azure Key Vault key for the certificate (PEM)
+  keyKey: tls-key-qa     # Azure Key Vault key for the private key (PEM)
+
+imagePullSecrets:
+  name: regcred    # insside the container  file with reg red that stores container key  which need to pull image from ACE
+  dockerrconfigjson: /path/to/.docker/config.json.  ##need to check
+
+
+
+probes:
+  livenessPath: /healthz.  ## checks if the app is healthy; if it fails, the pod restarts.
+  readinessPath: /ready.   ## checks if app is ready to serve traffic.
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 2
+
+# env:
+#   - name: API_BASE
+#     value: https://api.example.com
+# secrets:
+#   useKeyVault: true
+#   k8sSecretName: frontend-kv-secret # name of k8s secret created via CSI driver sync
+
+
+
+
+
+# backend:
+#   services:
+#     - name: customer-config-ms
+#       image: myrepo/customer-config-ms:latest
+#       port: 8081
+#       path: /customer-config
+
+#     - name: promotions-ms
+#       image: myrepo/promotions-ms:latest
+#       port: 8082
+#       path: /promotions
+
+#     - name: scenario-manager-ms
+#       image: myrepo/scenario-manager-ms:latest
+#       port: 8083
+#       path: /scenario
+
+#     - name: admin-ms
+#       image: myrepo/admin-ms:latest
+#       port: 8084
+#       path: /admin
+
+#     - name: reports-ms
+#       image: myrepo/reports-ms:latest
+#       port: 8085
+#       path: /reports
+      
+#     - name: ums
+#       image: myrepo/ums:latest
+#       port: 8086
+#       path: /ums

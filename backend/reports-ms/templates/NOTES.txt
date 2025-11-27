@@ -1,0 +1,7 @@
+### ADI
+
+1. reports service deployed: {{ include "reports-ms.fullname" . }}
+2. Service: {{ include "reports-ms.fullname" . }} (ClusterIP) port {{ .Values.service.port }}
+3. SecretProviderClass: {{ include "reports-ms.fullname" . }}-spc (if Key Vault enabled)
+4. To install:
+   helm upgrade --install reports-ms ./reports-ms -n {{ .Values.namespace }} -f values.yaml

@@ -1,0 +1,7 @@
+### ADI
+
+1. scenario-manager service deployed: {{ include "scenario-manager-ms.fullname" . }}
+2. Service: {{ include "scenario-manager-ms.fullname" . }} (ClusterIP) port {{ .Values.service.port }}
+3. SecretProviderClass: {{ include "scenario-manager-ms.fullname" . }}-spc (if Key Vault enabled)
+4. To install:
+   helm upgrade --install scenario-manager-ms ./scenario-manager-ms -n {{ .Values.namespace }} -f values.yaml

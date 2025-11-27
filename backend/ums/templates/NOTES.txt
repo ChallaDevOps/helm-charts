@@ -1,0 +1,7 @@
+### ADI
+
+1. ums service deployed: {{ include "ums-ms.fullname" . }}
+2. Service: {{ include "ums-ms.fullname" . }} (ClusterIP) port {{ .Values.service.port }}
+3. SecretProviderClass: {{ include "ums-ms.fullname" . }}-spc (if Key Vault enabled)
+4. To install:
+   helm upgrade --install ums-ms ./ums-ms -n {{ .Values.namespace }} -f values.yaml
